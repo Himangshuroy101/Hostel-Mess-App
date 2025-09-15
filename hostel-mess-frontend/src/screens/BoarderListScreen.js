@@ -9,6 +9,7 @@ const BoarderListScreen = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchBoarders = async () => {
+    setLoading(true);
     try {
       const response = await api.get('/meals/all');
       setBoarders(response.data);
@@ -34,9 +35,14 @@ const BoarderListScreen = () => {
       title={item.name}
       description={`Room: ${item.roomNumber || 'N/A'}`}
       right={() => (
-        <View style={styles.statusIcons}>
-          <Text>Lunch: {item.mealStatus.lunch.on ? '✅' : '❌'}</Text>
-          <Text>  Dinner: {item.mealStatus.dinner.on ? '✅' : '❌'}</Text>
+        <View style={styles.statusContainer}>
+          <Text style={[styles.statusText, { color: item.overallMealStatus.on ? 'green' : 'red' }]}>
+            {item.overallMealStatus.on ? 'ON' : 'OFF'}
+          </Text>
+          <View style={styles.statusIcons}>
+            <Text>L: {item.isLunchCounted ? '✅' : '⚠️'}</Text>
+            <Text>  D: {item.isDinnerCounted ? '✅' : '⚠️'}</Text>
+          </View>
         </View>
       )}
     />
@@ -44,12 +50,14 @@ const BoarderListScreen = () => {
 
   return (
     <View style={styles.container}>
-      <Text variant="headlineMedium" style={styles.header}>All Boarders Status</Text>
+      <Text variant="headlineMedium" style={styles.header}>Today's Boarder Status</Text>
       <FlatList
         data={boarders}
         keyExtractor={(item) => item._id}
         renderItem={renderItem}
         ItemSeparatorComponent={Divider}
+        onRefresh={fetchBoarders}
+        refreshing={loading}
       />
     </View>
   );
@@ -59,7 +67,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { padding: 20, textAlign: 'center' },
-  statusIcons: { flexDirection: 'row', alignItems: 'center', paddingRight: 10 },
+  statusContainer: { alignItems: 'flex-end', justifyContent: 'center', paddingRight: 8 },
+  statusText: { fontWeight: 'bold' },
+  statusIcons: { flexDirection: 'row', marginTop: 4 },
 });
 
 export default BoarderListScreen;

@@ -7,7 +7,7 @@ export const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState(null);
-  const [userInfo, setUserInfo] = useState(null); // New state for user profile
+  const [userInfo, setUserInfo] = useState(null);
 
   const login = async (email, password) => {
     setIsLoading(true);
@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }) => {
       const token = response.data.token;
       await AsyncStorage.setItem('userToken', token);
       setUserToken(token);
-      await fetchProfile(token); // Fetch profile right after login
+      await fetchProfile(token);
     } catch (e) {
       console.log('Login error:', e);
       throw new Error('Failed to log in');
@@ -33,16 +33,24 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   };
 
+  // REFRESH FUNCTION to get latest user data
+  const refetchUserInfo = async () => {
+    try {
+      const response = await api.get('/users/me');
+      setUserInfo(response.data);
+    } catch (e) {
+      console.log('Refetch user info error:', e);
+    }
+  };
+
   const fetchProfile = async (token) => {
     try {
-        // Manually set the header for this specific call
         const response = await api.get('/users/me', {
             headers: { Authorization: `Bearer ${token}` }
         });
         setUserInfo(response.data);
     } catch (e) {
         console.log('Fetch profile error:', e);
-        // If fetching profile fails, it might be an old token, so log out
         await logout();
     }
   };
@@ -52,7 +60,7 @@ export const AuthProvider = ({ children }) => {
       const token = await AsyncStorage.getItem('userToken');
       if (token) {
         setUserToken(token);
-        await fetchProfile(token); // Fetch profile if token exists
+        await fetchProfile(token);
       }
     } catch (e) {
       console.log('isLoggedIn error:', e);
@@ -66,7 +74,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo }}>
+    <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo, refetchUserInfo }}>
       {children}
     </AuthContext.Provider>
   );
